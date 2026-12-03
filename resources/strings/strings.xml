@@ -1,0 +1,113 @@
+<strings>
+    <string id="Triathlon">Triathlon</string>
+    <string id="TriathlonSettings">Race Settings</string>
+    <string id="SettingsSubtitle">Configure race &amp; fuel</string>
+    <string id="RaceType">Race Type</string>
+    <string id="HydrationMinutes">Hydration</string>
+    <string id="GelMinutes">Energy Gel</string>
+    <string id="SwimAutoLapMeters">Swim Auto-Lap</string>
+    <string id="BikeAutoLapMeters">Bike Auto-Lap</string>
+    <string id="RunAutoLapMeters">Run Auto-Lap</string>
+    <string id="SimulatorDemoSensors">Simulated GPS + HR</string>
+    <string id="SimulatorDemoOn">ON - simulated data</string>
+    <string id="SimulatorDemoOff">OFF - real sensors</string>
+    <string id="SimulatorDemoLabel">SIMULATED DATA</string>
+    <string id="FreeSwimMeters">Swim Dist.</string>
+    <string id="FreeBikeMeters">Bike Dist.</string>
+    <string id="FreeRunMeters">Run Dist.</string>
+    <string id="FreeRun2Meters">Run 2 Dist.</string>
+    <string id="RaceOlympic">Olympic</string>
+    <string id="RaceFull">Full Ironman</string>
+    <string id="RaceFree">Custom</string>
+    <string id="RaceTriFree">Triathlon Custom</string>
+    <string id="RaceDuathlonSprint">Duathlon Sprint</string>
+    <string id="RaceDuathlonStd">Duathlon Std</string>
+    <string id="RaceDuFree">Duathlon Custom</string>
+    <string id="RaceAquathlon">Aquathlon</string>
+    <string id="RaceAqFree">Aquathlon Custom</string>
+    <string id="Off">Off</string>
+
+    <string id="StageSwim">Open Water</string>
+    <string id="StageT1">Transition 1</string>
+    <string id="StageBike">Bike</string>
+    <string id="StageT2">Transition 2</string>
+    <string id="StageRun">Run</string>
+    <string id="StageRun1">Run 1</string>
+    <string id="StageRun2">Run 2</string>
+
+    <string id="ConfigureHint">UP / MENU: Settings</string>
+    <string id="StartHint">START</string>
+    <string id="GpsWait">GPS Wait</string>
+    <string id="GpsReady">GPS Ready</string>
+    <string id="GpsWeak">GPS Weak</string>
+    <string id="WaitingSensors">Waiting for sensors</string>
+
+    <string id="LabelStageTime">LEG TIME</string>
+    <string id="LabelTotalTime">TOTAL</string>
+    <string id="LabelDistance">DISTANCE</string>
+    <string id="LabelPace">PACE</string>
+    <string id="LabelAvgPace">AVG PACE</string>
+    <string id="LabelSpeed">SPEED</string>
+    <string id="LabelAvgSpeed">AVG SPD</string>
+    <string id="LabelHeartRate">HEART RATE</string>
+    <string id="LabelAvgHr">AVG HR</string>
+    <string id="LabelMaxHr">MAX HR</string>
+    <string id="LabelCadence">CADENCE</string>
+    <string id="LabelPower">POWER</string>
+    <string id="LabelAltitude">ELEVATION</string>
+    <string id="LabelProgress">TARGET</string>
+    <string id="LabelCalories">TOTAL CAL</string>
+    <string id="LabelNext">NEXT</string>
+    <string id="LabelTransition">TRANSITION</string>
+    <string id="LabelTe">TRAIN. EFF.</string>
+    <string id="LabelHydrate">HYDRATE</string>
+    <string id="LabelGel">GEL</string>
+
+    <string id="AlertAutoLap">AUTO-LAP</string>
+    <string id="AlertHydrate">DRINK / HYDRATE</string>
+    <string id="AlertGel">TAKE GEL / CARBS</string>
+
+    <string id="MenuOptions">Options</string>
+    <string id="MenuResume">Resume</string>
+    <string id="MenuNextLeg">Next Leg</string>
+    <string id="MenuSave">Save</string>
+    <string id="MenuDiscard">Discard</string>
+    <string id="MenuLastSummary">View last summary</string>
+
+    <string id="SummarySplits">SPLITS</string>
+    <string id="SummaryTrainingEffect">TRAINING EFFECT</string>
+    <string id="SummaryRouteMap">ROUTE MAP</string>
+    <string id="SummaryOverall">OVERALL</string>
+    <string id="SummaryOverview">SUMMARY</string>
+    <string id="RouteNoGps">No GPS</string>
+    <string id="RouteSwim">SWIM</string>
+    <string id="RouteBike">BIKE</string>
+    <string id="RouteRun">RUN</string>
+    <string id="RouteRun1">RUN 1</string>
+    <string id="RouteRun2">RUN 2</string>
+    <string id="SummaryDistance">Distance</string>
+    <string id="SummaryTime">Time</string>
+    <string id="SummaryCalories">Calories</string>
+    <string id="SummaryAvgHr">Avg HR</string>
+    <string id="SummaryMaxHr">Max HR</string>
+    <string id="SummaryFuel">Fuel</string>
+
+    <string id="TeRecovery">Recovery</string>
+    <string id="TeMaintaining">Maintaining</string>
+    <string id="TeBase">Base</string>
+    <string id="TeTempo">Tempo</string>
+    <string id="TeThreshold">Threshold</string>
+    <string id="TeOverreaching">Overreaching</string>
+    <string id="LabelHrZones">HR ZONES</string>
+
+    <string id="ErrStartSession">Failed to start</string>
+    <string id="ErrConsolidate">Stage finalize error</string>
+    <string id="ErrOutOfOrder">Stage out of order</string>
+    <string id="ErrAddLap">Failed to mark lap</string>
+    <string id="ErrAutoLap">Auto-Lap error</string>
+    <string id="ErrNoSession">No active session</string>
+    <string id="ErrStopSession">Failed to stop</string>
+    <string id="ErrSaveFit">Failed to save FIT</string>
+    <string id="ErrDiscardFit">Failed to discard FIT</string>
+    <string id="ErrSummaryArchive">FIT saved; summary archive failed</string>
+</strings>

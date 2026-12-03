@@ -1,0 +1,43 @@
+<settings>
+    <setting propertyKey="@Properties.raceType" title="@Strings.RaceType">
+        <settingConfig type="list">
+            <listEntry value="0">70.3</listEntry>
+            <listEntry value="1">Sprint</listEntry>
+            <listEntry value="2">@Strings.RaceOlympic</listEntry>
+            <listEntry value="3">@Strings.RaceFull</listEntry>
+            <listEntry value="4">@Strings.RaceTriFree</listEntry>
+            <listEntry value="5">@Strings.RaceDuathlonSprint</listEntry>
+            <listEntry value="6">@Strings.RaceDuathlonStd</listEntry>
+            <listEntry value="7">@Strings.RaceAquathlon</listEntry>
+            <listEntry value="8">@Strings.RaceDuFree</listEntry>
+            <listEntry value="9">@Strings.RaceAqFree</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.hydrationMinutes" title="@Strings.HydrationMinutes">
+        <settingConfig type="numeric" min="0" max="90" />
+    </setting>
+    <setting propertyKey="@Properties.gelMinutes" title="@Strings.GelMinutes">
+        <settingConfig type="numeric" min="0" max="90" />
+    </setting>
+    <setting propertyKey="@Properties.swimAutoLapMeters" title="@Strings.SwimAutoLapMeters">
+        <settingConfig type="numeric" min="100" max="5000" />
+    </setting>
+    <setting propertyKey="@Properties.bikeAutoLapMeters" title="@Strings.BikeAutoLapMeters">
+        <settingConfig type="numeric" min="1000" max="20000" />
+    </setting>
+    <setting propertyKey="@Properties.runAutoLapMeters" title="@Strings.RunAutoLapMeters">
+        <settingConfig type="numeric" min="500" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.freeSwimMeters" title="@Strings.FreeSwimMeters">
+        <settingConfig type="numeric" min="0" max="10000" />
+    </setting>
+    <setting propertyKey="@Properties.freeBikeMeters" title="@Strings.FreeBikeMeters">
+        <settingConfig type="numeric" min="0" max="400000" />
+    </setting>
+    <setting propertyKey="@Properties.freeRunMeters" title="@Strings.FreeRunMeters">
+        <settingConfig type="numeric" min="0" max="100000" />
+    </setting>
+    <setting propertyKey="@Properties.freeRun2Meters" title="@Strings.FreeRun2Meters">
+        <settingConfig type="numeric" min="0" max="100000" />
+    </setting>
+</settings>

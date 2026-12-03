@@ -1,0 +1,15 @@
+<drawables>
+    <bitmap id="LauncherIcon" filename="launcher_icon.png" />
+    <bitmap id="TriLogo" filename="tri_logo.png" />
+    <bitmap id="IconSwim" filename="icon_swim.png" />
+    <bitmap id="IconBike" filename="icon_bike.png" />
+    <bitmap id="IconRun" filename="icon_run.png" />
+    <bitmap id="TransitionSwimBike" filename="icon_transition_swim_bike.png" />
+    <bitmap id="TransitionBikeRun" filename="icon_transition_bike_run.png" />
+    <bitmap id="IconTransition" filename="icon_transition.png" />
+    <bitmap id="IconHydrate" filename="icon_hydrate.png" />
+    <bitmap id="IconGel" filename="icon_gel.png" />
+    <bitmap id="IconSettings" filename="icon_settings.png" />
+    <bitmap id="IconSave" filename="icon_save.png" />
+    <bitmap id="IconDiscard" filename="icon_discard.png" />
+</drawables>

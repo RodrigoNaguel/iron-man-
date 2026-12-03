@@ -1,0 +1,9 @@
+# Connect IQ build output
+/bin/
+
+# FIT merger dependencies, local configuration, state, and generated files
+/fit-merger/node_modules/
+/fit-merger/dist/
+/fit-merger/.env
+/fit-merger/.data/
+/fit-merger/*.fit
