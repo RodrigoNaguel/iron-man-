@@ -1,4 +1,6 @@
-import { pathToFileURL } from "node:url";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import express, { type ErrorRequestHandler } from "express";
 import multer from "multer";
 import { FitMergeError, mergeTriathlonFits } from "./fitMerger.js";
@@ -9,6 +11,8 @@ import { GarminTriathlonOrchestrator } from "./services/garminTriathlonOrchestra
 
 const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
 const GARMIN_WORKER_INTERVAL_MS = 15_000;
+const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const LOGO_PATH = resolve(PROJECT_ROOT, "resources/drawables/logo.jpeg");
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -29,6 +33,18 @@ export function createApp(garminServices = createGarminServices()): express.Expr
 
   app.get("/health", (_request, response) => {
     response.json({ status: "ok" });
+  });
+
+  app.get("/logo.jpeg", (_request, response, next) => {
+    if (!existsSync(LOGO_PATH)) {
+      response.sendStatus(404);
+      return;
+    }
+    response.sendFile(LOGO_PATH, (error) => {
+      if (error != null) {
+        next(error);
+      }
+    });
   });
 
   app.use(

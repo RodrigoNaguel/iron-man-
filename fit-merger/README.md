@@ -52,7 +52,9 @@ curl -f -X POST http://localhost:3000/merge-triathlon \
 ```
 
 A rota retorna `application/fit`. Os uploads ficam em memória e têm limite de
-64 MiB por arquivo. `GET /health` verifica se o servidor está ativo.
+64 MiB por arquivo. `GET /health` verifica se o servidor está ativo e
+`GET /logo.jpeg` serve a imagem do projeto localizada em
+`resources/drawables/logo.jpeg`.
 
 ## Webhook Garmin Activity API (fluxo principal)
 

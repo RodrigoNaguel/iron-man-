@@ -136,6 +136,14 @@ test("HTTP endpoint returns a validated FIT file for multipart uploads", async (
   assert.equal(readFit(output).sessionMesgs?.length, 5);
 });
 
+test("HTTP endpoint serves the repository logo as JPEG", async () => {
+  const response = await fetch(`${serverUrl}/logo.jpeg`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^image\/jpeg/);
+  const image = Buffer.from(await response.arrayBuffer());
+  assert.deepEqual(image.subarray(0, 3), Buffer.from([0xff, 0xd8, 0xff]));
+});
+
 test("groups only a complete chronological triathlon sequence from one device", () => {
   const activities = [
     { id: "run", type: "Run", start_date_local: "2025-01-01T10:00:00", device_name: "Garmin" },
