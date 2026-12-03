@@ -25,6 +25,9 @@ from the start screen and choose **View last summary**. The archive is kept
 until another race is completed; route maps are downsampled to fit device
 storage.
 
+See [PRIVACY.md](./PRIVACY.md) for information about the optional FIT
+consolidation service and how activity files are processed.
+
 ## Optional Intervals.icu consolidation
 
 The separate FIT activities can optionally be consolidated after they sync to
