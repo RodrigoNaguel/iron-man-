@@ -7,9 +7,9 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "node --env-file=.env --import=tsx --watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js",
+    "start": "node --env-file=.env dist/server.js",
     "cli": "tsx src/cli.ts",
     "automation": "node --env-file=.env --import=tsx src/automationWorker.ts",
     "automation:once": "node --env-file=.env --import=tsx src/automationWorker.ts --once",

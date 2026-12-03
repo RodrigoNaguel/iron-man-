@@ -104,6 +104,17 @@ export class IntervalsApi {
     await this.request(url, { method: "POST", body: form });
   }
 
+  async uploadActivityFit(fit: Buffer, name: string): Promise<void> {
+    const form = new FormData();
+    form.append("file", new Blob([Uint8Array.from(fit)]), "triathlon-multisport.fit");
+    form.append("name", name);
+    const url = new URL(
+      `/api/v1/athlete/${encodeURIComponent(this.athleteId)}/activities`,
+      this.baseUrl,
+    );
+    await this.request(url, { method: "POST", body: form });
+  }
+
   async deleteActivity(activityId: string | number): Promise<void> {
     const url = new URL(
       `/api/v1/activity/${encodeURIComponent(String(activityId))}`,

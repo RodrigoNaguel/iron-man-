@@ -54,12 +54,77 @@ curl -f -X POST http://localhost:3000/merge-triathlon \
 A rota retorna `application/fit`. Os uploads ficam em memória e têm limite de
 64 MiB por arquivo. `GET /health` verifica se o servidor está ativo.
 
-## Automação com Intervals.icu
+## Webhook Garmin Activity API (fluxo principal)
+
+O recebimento direto do Garmin Connect exige acesso aprovado ao
+[Garmin Connect Developer Program](https://developer.garmin.com/gc-developer-program/enterprise/activity-api/).
+A Activity API oferece entrega Push ou Pull; configure Push para este serviço.
+O acesso e os detalhes técnicos da integração ficam disponíveis no Developer
+Portal após a aprovação. A API oficial atual usa **OAuth 2.0** (consulte o
+[FAQ oficial](https://developer.garmin.com/gc-developer-program/enterprise/program-faq/));
+OAuth 1.0a e `GARMIN_CONSUMER_*` não são usados por esta implementação.
+
+1. Configure no `.env` o `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, as URLs de
+   autorização e token, e o `GARMIN_REDIRECT_URI` usando os valores indicados
+   no Developer Portal. Se ainda não criou o arquivo, execute
+   `cp .env.example .env`. Cadastre a mesma URL de callback OAuth no portal. Deixe
+   `GARMIN_USER_ACCESS_TOKEN` vazio quando for obter o token pelo callback.
+2. Inicie o servidor com `npm run dev` ou `npm start` e conecte a conta Garmin
+   abrindo `https://seu-dominio/oauth/garmin/start`. O retorno é recebido em
+   `/oauth/garmin/callback`; o token OAuth é salvo localmente em
+   `.data/garmin-oauth.json`.
+3. Configure a URL Push da Activity API como
+   `https://seu-dominio/webhooks/garmin/activity-files`. O serviço espera
+   `activityFiles[]` com `userId`, `userAccessToken`, `callbackURL`,
+   `startTimeInSeconds`, `fileType` e `activityType`. Valide o formato e os
+   nomes exatos do payload no Developer Portal/sample data da sua aplicação
+   aprovada, pois a documentação pública não expõe o schema completo do Push.
+4. Ajuste `GARMIN_CALLBACK_ALLOWED_HOSTS` para incluir os hosts HTTPS de
+   download efetivamente fornecidos pela Garmin. O serviço recusa hosts fora
+   desta allowlist e não segue redirecionamentos. Use `GARMIN_CALLBACK_AUTH=none`
+   somente se a documentação do seu portal disser que a `callbackURL` já é
+   assinada e não deve receber um bearer token; o padrão é `bearer`.
+5. Para testar localmente, rode um túnel HTTPS, por exemplo:
+
+   ```sh
+   cloudflared tunnel --url http://localhost:3000
+   ```
+
+   Use o hostname HTTPS informado pelo túnel tanto no endereço de webhook
+   quanto em `GARMIN_REDIRECT_URI`, conforme permitido no Developer Portal.
+   `ngrok http 3000` é uma alternativa.
+
+O webhook valida o token recebido, persiste os jobs antes de responder `200`,
+e baixa/processa os arquivos em segundo plano. Reenvios são deduplicados.
+O FIT bruto é salvo em `.data/fit-backups/garmin/`; o estado da fila e das
+etapas fica em `.data/garmin-state.json`; arquivos consolidados ficam em
+`.data/merged/`. Aguarda-se `GARMIN_STAGE_SETTLE_SECONDS` (padrão: 180 s) para
+dar tempo às etapas de transição chegarem. São aceitas sequências de 3 FITs
+(natação, ciclismo, corrida) ou 5 FITs (T1 e T2 já gravadas).
+Esta configuração mantém um único grant/token Garmin por instância; o
+agrupamento ainda separa atividades por `userId`.
+
+Por padrão `GARMIN_DRY_RUN=true` salva o FIT consolidado localmente, mas não o
+envia a outro serviço. Consulte `GET /merged-activities` para listar resultados
+e `GET /merged-activities/{id}` para baixar um FIT, usando
+`Authorization: Bearer $GARMIN_ADMIN_TOKEN`. Gere um token administrativo forte
+e configure-o antes de consultar as atividades. Para enviar ao Intervals.icu,
+configure `TARGET_UPLOAD_PROVIDER=intervals`, `INTERVALS_API_KEY` e
+`GARMIN_DRY_RUN=false`. Os tokens e FITs são dados sensíveis; mantenha `.env` e
+`.data/` fora do Git e proteja o servidor/túnel. O callback Garmin precisa
+estar disponível publicamente por HTTPS em produção.
+
+O OAuth, a URL de download e o schema do webhook devem ser configurados usando
+os detalhes fornecidos no Developer Portal. O fluxo foi testado com payload e
+FITs sintéticos; a aprovação e o teste de ponta a ponta com uma conta Garmin
+real ainda são necessários.
+
+## Automação legada com Intervals.icu
 
 Este worker verifica atividades na API pessoal do Intervals.icu a cada cinco
 minutos. Ele precisa ficar rodando em um computador ou servidor. A conta Garmin
-precisa estar sincronizando atividades com o Intervals.icu; este serviço não
-acessa nem envia atividades diretamente ao Garmin Connect.
+precisa estar sincronizando atividades com o Intervals.icu para usar esse
+modo alternativo.
 
 A API pessoal não oferece webhook para novas atividades. Webhooks do
 Intervals.icu exigem um aplicativo OAuth registrado. Por isso, esta versão usa
@@ -112,10 +177,10 @@ confirmar os esportes esperados; diferenças entre etapas acima de 90 minutos
 ou provas com mais de 24 horas são recusadas. Se houver várias etapas do mesmo
 tipo nesse dia, o worker não escolhe automaticamente.
 
-**Importante:** o resultado fica no histórico do Intervals.icu; não é enviado
-de volta ao Garmin Connect. O acesso aos FITs Garmin pela API também depende
-das permissões e da integração disponíveis na sua conta. Confirme primeiro em
-simulação que os FITs estão acessíveis.
+**Importante:** o worker legado substitui o FIT da natação no Intervals.icu; não
+envia a atividade consolidada de volta ao Garmin Connect. O modo webhook Garmin
+é independente e salva localmente, enviando ao Intervals.icu apenas se
+`TARGET_UPLOAD_PROVIDER=intervals` estiver configurado.
 
 A substituição em lugar da natação usa o endpoint
 [`POST /api/v1/activity/{id}/file`](https://intervals.icu/api-docs.html#post-/api/v1/activity/-id-/file);

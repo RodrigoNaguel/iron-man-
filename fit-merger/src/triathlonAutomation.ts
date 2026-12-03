@@ -334,7 +334,7 @@ async function downloadGroupFits(
   return validateAndOrderFitStages(inputs);
 }
 
-function validateAndOrderFitStages(inputs: readonly FitInput[]): FitInput[] {
+export function validateAndOrderFitStages(inputs: readonly FitInput[]): FitInput[] {
   const stages = inputs
     .map((input) => ({ input, metadata: inspectFitStage(input.name, input.buffer) }))
     .sort((left, right) => left.metadata.startTime.getTime() - right.metadata.startTime.getTime());

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { after, test } from "node:test";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -28,6 +28,8 @@ import {
   type IntervalsAutomationApi,
 } from "../src/triathlonAutomation.js";
 import { IntervalsApi } from "../src/intervalsApi.js";
+import { GarminClient } from "../src/services/garminClient.js";
+import { GarminTriathlonOrchestrator } from "../src/services/garminTriathlonOrchestrator.js";
 
 const BASE_TIME = Date.UTC(2025, 0, 1);
 const server = createApp().listen(0);
@@ -341,6 +343,226 @@ test("Intervals API replaces an activity FIT in place and treats deleted sources
   assert.match(calls[1]?.url ?? "", /\/api\/v1\/activity\/old-bike$/);
 });
 
+test("Intervals API can create a new activity from a consolidated FIT", async () => {
+  let requestUrl = "";
+  let requestBody: FormData | undefined;
+  const api = new IntervalsApi({
+    apiKey: "test-secret",
+    athleteId: "athlete-1",
+    baseUrl: "https://intervals.test",
+    fetchImpl: async (input, init) => {
+      requestUrl = String(input);
+      requestBody = init?.body instanceof FormData ? init.body : undefined;
+      return new Response(null, { status: 201 });
+    },
+  });
+
+  await api.uploadActivityFit(
+    createFit("triathlon.fit", "swimming", 0, 10, 100).buffer,
+    "Triathlon 2025-01-01",
+  );
+
+  assert.equal(requestUrl, "https://intervals.test/api/v1/athlete/athlete-1/activities");
+  assert.equal(requestBody?.get("name"), "Triathlon 2025-01-01");
+  assert.equal(requestBody?.get("file") instanceof Blob, true);
+});
+
+test("Garmin OAuth 2 callback, push webhook and async triathlon merge are idempotent", async () => {
+  const dataDirectory = mkdtempSync(join(tmpdir(), "garmin-webhook-test-"));
+  const fits = new Map([
+    ["swim", createFit("swim.fit", "swimming", 0, 10, 100).buffer],
+    ["bike", createFit("bike.fit", "cycling", 15, 25, 200).buffer],
+    ["run", createFit("run.fit", "running", 30, 40, 300).buffer],
+  ]);
+  const oauthRequests: Array<{ url: string; body: URLSearchParams | null }> = [];
+  const downloadAuthorization: Array<string | null> = [];
+  const uploadedNames: string[] = [];
+  const client = new GarminClient({
+    clientId: "test-client",
+    clientSecret: "test-secret",
+    authorizeUrl: "https://garmin.test/oauth/authorize",
+    tokenUrl: "https://garmin.test/oauth/token",
+    redirectUri: "https://service.test/oauth/garmin/callback",
+    tokenFile: join(dataDirectory, "oauth.json"),
+    fitBackupDirectory: join(dataDirectory, "fit-backups/garmin"),
+    allowedCallbackHosts: ["garmin.test"],
+    fetchImpl: async (input, init) => {
+      const url = String(input);
+      if (url === "https://garmin.test/oauth/token") {
+        oauthRequests.push({
+          url,
+          body: init?.body instanceof URLSearchParams ? init.body : null,
+        });
+        return Response.json({ access_token: "issued-token", expires_in: 3600 });
+      }
+
+      const stage = new URL(url).pathname.slice(1);
+      downloadAuthorization.push(new Headers(init?.headers).get("authorization"));
+      const fit = fits.get(stage);
+      return fit == null
+        ? new Response(null, { status: 404 })
+        : new Response(Uint8Array.from(fit), { status: 200 });
+    },
+  });
+  const orchestrator = new GarminTriathlonOrchestrator({
+    client,
+    dataDirectory,
+    settleSeconds: 0,
+    uploadProvider: "intervals",
+    dryRun: false,
+    intervalsApi: {
+      uploadActivityFit: async (_fit, name) => {
+        uploadedNames.push(name);
+      },
+    },
+    now: () => new Date(BASE_TIME + 60_000),
+    logger: { log: () => undefined, error: console.error },
+  });
+  const appServer = createApp({ client, orchestrator, adminToken: "private-token" }).listen(0);
+  await once(appServer, "listening");
+  const address = appServer.address();
+  if (address == null || typeof address === "string") {
+    throw new Error("Could not start Garmin integration test server.");
+  }
+  const url = `http://127.0.0.1:${address.port}`;
+
+  try {
+    const startResponse = await fetch(`${url}/oauth/garmin/start`, {
+      redirect: "manual",
+    });
+    assert.equal(startResponse.status, 302);
+    const authorizeUrl = new URL(startResponse.headers.get("location")!);
+    assert.equal(authorizeUrl.searchParams.get("client_id"), "test-client");
+    const state = authorizeUrl.searchParams.get("state");
+    assert.ok(state);
+
+    const callbackResponse = await fetch(
+      `${url}/oauth/garmin/callback?code=auth-code&state=${encodeURIComponent(state)}`,
+    );
+    assert.equal(callbackResponse.status, 200);
+    assert.equal(oauthRequests[0]?.body?.get("grant_type"), "authorization_code");
+    assert.equal(oauthRequests[0]?.body?.get("code"), "auth-code");
+    assert.equal((await fetch(`${url}/merged-activities`)).status, 401);
+
+    const activityFiles = [
+      { activityId: "swim", path: "swim", start: 0, sport: "swimming" },
+      { activityId: "bike", path: "bike", start: 15, sport: "cycling" },
+      { activityId: "run", path: "run", start: 30, sport: "running" },
+    ].map(({ activityId, path, start, sport }) => ({
+      userId: 12345,
+      userAccessToken: "issued-token",
+      callbackURL: `https://garmin.test/${path}`,
+      startTimeInSeconds: Math.floor((BASE_TIME + start * 1000) / 1000),
+      fileType: "FIT",
+      activityType: sport,
+      activityId,
+    }));
+    const webhookStartedAt = Date.now();
+    const webhookResponse = await fetch(`${url}/webhooks/garmin/activity-files`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ activityFiles }),
+    });
+    assert.ok(Date.now() - webhookStartedAt < 2_000);
+    assert.equal(webhookResponse.status, 200);
+    assert.deepEqual(await webhookResponse.json(), {
+      status: "accepted",
+      queued: 3,
+      duplicates: 0,
+    });
+
+    await waitFor(async () => orchestrator.listMergedActivities().length === 1);
+    assert.deepEqual(uploadedNames, ["Triathlon 2025-01-01"]);
+    assert.equal(orchestrator.listMergedActivities()[0]?.uploadedToIntervals, true);
+    assert.deepEqual(downloadAuthorization, [
+      "Bearer issued-token",
+      "Bearer issued-token",
+      "Bearer issued-token",
+    ]);
+    const merged = orchestrator.listMergedActivities()[0]!;
+    const listResponse = await fetch(`${url}/merged-activities`, {
+      headers: { authorization: "Bearer private-token" },
+    });
+    assert.equal(listResponse.status, 200);
+    assert.equal((await listResponse.json() as unknown[]).length, 1);
+    const downloadedFit = await fetch(`${url}/merged-activities/${merged.id}`, {
+      headers: { authorization: "Bearer private-token" },
+    });
+    assert.equal(downloadedFit.status, 200);
+    assert.equal(readFit(Buffer.from(await downloadedFit.arrayBuffer())).sessionMesgs?.length, 5);
+
+    const duplicateResponse = await fetch(`${url}/webhooks/garmin/activity-files`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ activityFiles }),
+    });
+    assert.deepEqual(await duplicateResponse.json(), {
+      status: "accepted",
+      queued: 0,
+      duplicates: 3,
+    });
+    assert.equal(
+      readdirSync(join(dataDirectory, "fit-backups/garmin")).filter((file) =>
+        file.endsWith(".fit"),
+      ).length,
+      3,
+    );
+    assert.equal(
+      readFileSync(join(dataDirectory, "garmin-state.json"), "utf8").includes("issued-token"),
+      false,
+    );
+  } finally {
+    appServer.close();
+    await once(appServer, "close");
+    rmSync(dataDirectory, { recursive: true, force: true });
+  }
+});
+
+test("Garmin webhook rejects callback URLs outside the configured HTTPS host allowlist", async () => {
+  const client = new GarminClient({
+    userAccessToken: "test-token",
+    allowedCallbackHosts: ["garmin.test"],
+  });
+  const dataDirectory = mkdtempSync(join(tmpdir(), "garmin-url-test-"));
+  const orchestrator = new GarminTriathlonOrchestrator({
+    client,
+    dataDirectory,
+  });
+  const appServer = createApp({ client, orchestrator }).listen(0);
+  await once(appServer, "listening");
+  const address = appServer.address();
+  if (address == null || typeof address === "string") {
+    throw new Error("Could not start Garmin URL test server.");
+  }
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${address.port}/webhooks/garmin/activity-files`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          activityFiles: [
+            {
+              userId: "athlete",
+              userAccessToken: "test-token",
+              callbackURL: "http://127.0.0.1/private",
+              startTimeInSeconds: 1,
+              fileType: "FIT",
+              activityType: "running",
+            },
+          ],
+        }),
+      },
+    );
+    assert.equal(response.status, 400);
+  } finally {
+    appServer.close();
+    await once(appServer, "close");
+    rmSync(dataDirectory, { recursive: true, force: true });
+  }
+});
+
 function createFit(
   name: string,
   sport: string,
@@ -422,6 +644,20 @@ function readFit(buffer: Buffer): FitMessages {
   });
   assert.deepEqual(errors, []);
   return messages;
+}
+
+async function waitFor(
+  predicate: () => Promise<boolean> | boolean,
+  timeoutMs = 2_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await predicate()) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.fail("Timed out waiting for expected asynchronous result.");
 }
 
 function createFakeIntervalsApi(): FakeIntervalsApi {
